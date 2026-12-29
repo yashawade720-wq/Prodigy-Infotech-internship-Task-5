@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Scraper — Books to Scrape</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>E-Commerce Product Scraper</h1>
+                    <p class="subtitle">Java HTTP scraper with live dashboard &amp; CSV export</p>
+                </div>
+            </div>
+            <div class="source-badge" title="Public scraping sandbox website">
+                <span class="dot"></span>
+                <span>books.toscrape.com</span>
+            </div>
+        </header>
+
+        <section class="panel control-panel" aria-label="Scraper Controls">
+            <form id="scrapeForm" class="control-grid">
+                <div class="field">
+                    <label for="categorySelect">Category</label>
+                    <select id="categorySelect" name="category">
+                        <option value="https://books.toscrape.com/catalogue/page-1.html">All Books</option>
+                    </select>
+                </div>
+
+                <div class="field field-compact">
+                    <label for="maxPagesInput">Max Pages</label>
+                    <input id="maxPagesInput" name="maxPages" type="number" min="1" max="50" value="2" required>
+                </div>
+
+                <div class="control-actions">
+                    <button type="submit" id="scrapeBtn" class="btn btn-primary">
+                        <span class="btn-spinner" aria-hidden="true"></span>
+                        <span class="btn-label">Scrape Products</span>
+                    </button>
+                    <button type="button" id="exportCsvBtn" class="btn btn-secondary" disabled>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <span>Export CSV</span>
+                    </button>
+                    <button type="button" id="exportFilteredBtn" class="btn btn-ghost" hidden>
+                        Export Filtered
+                    </button>
+                </div>
+            </form>
+            <div id="statusBar" class="status-bar" role="status" aria-live="polite" hidden></div>
+        </section>
+
+        <section class="stats-grid" aria-label="Summary Metrics">
+            <article class="stat-card">
+                <span class="stat-label">Total Products</span>
+                <strong class="stat-value" id="statCount">0</strong>
+                <span class="stat-meta" id="statCategory">No scrape yet</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Average Price</span>
+                <strong class="stat-value" id="statAvgPrice">—</strong>
+                <span class="stat-meta" id="statPriceRange">Range: —</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Average Rating</span>
+                <strong class="stat-value" id="statAvgRating">—</strong>
+                <span class="stat-meta" id="statTopRated">5-star items: 0</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-label">Saved CSV</span>
+                <strong class="stat-value stat-value-sm" id="statCsvState">Pending</strong>
+                <span class="stat-meta mono" id="statCsvPath" title="">output/products.csv</span>
+            </article>
+        </section>
+
+        <section class="panel data-panel" aria-label="Scraped Products">
+            <div class="toolbar">
+                <div class="search-wrap">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <input id="searchInput" type="search" placeholder="Search product titles…">
+                </div>
+
+                <div class="filters">
+                    <select id="ratingFilter" aria-label="Filter by minimum rating">
+                        <option value="0">All Ratings</option>
+                        <option value="5">5 Stars</option>
+                        <option value="4">4+ Stars</option>
+                        <option value="3">3+ Stars</option>
+                        <option value="2">2+ Stars</option>
+                        <option value="1">1+ Stars</option>
+                    </select>
+
+                    <input id="maxPriceFilter" type="number" min="0" step="0.01" placeholder="Max £" aria-label="Maximum price">
+
+                    <select id="sortSelect" aria-label="Sort products">
+                        <option value="default">Sort: Default</option>
+                        <option value="price-asc">Price: Low to High</option>
+                        <option value="price-desc">Price: High to Low</option>
+                        <option value="rating-desc">Rating: High to Low</option>
+                        <option value="name-asc">Name: A to Z</option>
+                    </select>
+
+                    <div class="view-toggle" role="group" aria-label="View mode">
+                        <button type="button" class="toggle-btn active" data-view="table" title="Table view" aria-pressed="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+                                <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+                            </svg>
+                        </button>
+                        <button type="button" class="toggle-btn" data-view="grid" title="Card grid view" aria-pressed="false">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+                                <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-meta">
+                <span id="showingCount">Showing 0 products</span>
+                <button type="button" id="resetFiltersBtn" class="link-btn" hidden>Reset filters</button>
+            </div>
+
+            <div id="emptyState" class="empty-state">
+                <div class="empty-icon" aria-hidden="true">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+                        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+                    </svg>
+                </div>
+                <h2>No products loaded yet</h2>
+                <p>Choose a category and number of pages above, then click <strong>Scrape Products</strong> to extract names, prices, and ratings directly into a CSV file.</p>
+            </div>
+
+            <div id="tableWrapper" class="table-wrap" hidden>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th class="col-id">#</th>
+                            <th class="col-product">Product</th>
+                            <th>Category</th>
+                            <th class="col-num">Price</th>
+                            <th>Rating</th>
+                            <th>Availability</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+
+            <div id="cardGrid" class="card-grid" hidden></div>
+        </section>
+
+        <footer class="footer">
+            <span>Powered by Java <code>HttpClient</code> &amp; <code>HttpServer</code> &bull; Vanilla HTML, CSS &amp; JavaScript</span>
+            <span>CSV format: RFC 4180 (UTF-8 with BOM)</span>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
